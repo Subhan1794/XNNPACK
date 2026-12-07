@@ -7,6 +7,7 @@
 #include <math.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 #include "src/xnnpack/common.h"
 #include "src/xnnpack/math.h"
 #include "src/xnnpack/packq.h"
@@ -28,7 +29,7 @@ void xnn_x8_packq_f32qp8_ukernel__scalar_u1(size_t m, size_t k, size_t mr,
   static const size_t num_bytes_per_offset = sizeof(int32_t);
   assert(num_bytes_per_offset == num_bytes_per_multiplier);
 
-  if (m == 0) {
+  if (m == 0 || k == 0) {
     return;
   }
 
@@ -108,12 +109,13 @@ void xnn_x8_packq_f32qp8_ukernel__scalar_u1(size_t m, size_t k, size_t mr,
     dst_ptr += dst_x * num_bytes_per_offset;
 
     // LHS offset at the beginning of the row
-    *((int32_t*)(dst_ptr)) = -nudged_zero_point0;
+    const int32_t neg_zero_point0 = -nudged_zero_point0;
+    memcpy(dst_ptr, &neg_zero_point0, sizeof(neg_zero_point0));
 
     dst_ptr += mr * num_bytes_per_multiplier;
 
     // Store the scale quantization params
-    *((float*)(dst_ptr)) = recip_scale0;
+    memcpy(dst_ptr, &recip_scale0, sizeof(recip_scale0));
 
     src_ptr += (lhs_stride / sizeof(float));
 
